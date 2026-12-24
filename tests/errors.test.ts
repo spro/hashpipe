@@ -118,6 +118,14 @@ describe("error labeling and structured errors", () => {
     })
 })
 
+describe("string commands", () => {
+    test("trim uses piped input only when the argument is omitted", async () => {
+        const pipeline = new Pipeline()
+        expect(await pipeline.exec(`"fallback" | trim ""`)).toBe("")
+        expect(await pipeline.exec(`" hi " | trim`)).toBe("hi")
+    })
+})
+
 describe("environment commands", () => {
     test("set preserves explicit falsy values instead of falling back to input", async () => {
         for (const [script, expected] of [

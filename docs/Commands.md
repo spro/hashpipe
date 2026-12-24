@@ -63,7 +63,7 @@ Infix operators are `+ - * / % < > <= >= == !=`:
 | `lower` | `"HI" | lower` | Lowercases the input string. |
 | `capitalize` | `"hello" | capitalize` | Uppercases the first character. |
 | `string` | `value | string` | Calls `toString()` on the input. |
-| `trim` | `" hi " | trim` | Trims the first argument when provided, otherwise the input. |
+| `trim` | `" hi " | trim` | Trims the first argument, even if it is `""`. Uses piped input only when no argument is given. |
 | `split` | `"a,b" | split ","` | Splits a string. Default separator is newline. |
 | `join` | `["a", "b"] | join ","` | Joins a list. Default separator is a space. |
 | `match` / `grep` | `list | match pattern` | Keeps items matching a JavaScript regular expression. |

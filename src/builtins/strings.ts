@@ -12,7 +12,7 @@ const stringBuiltins: BuiltinMap = {
     lower: command((inp) => inp.toLowerCase()),
     capitalize: command((inp) => capitalize(inp)),
     string: command((inp) => inp.toString()),
-    trim: command((inp, args) => (args[0] || inp).trim()),
+    trim: command((inp, args) => (args.length ? args[0] : inp).trim()),
 }
 
 export default stringBuiltins
