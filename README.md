@@ -95,7 +95,7 @@ Then try one of the Hashpipe walkthroughs to see it in action:
 
 ## Extending hashpipe
 
-Commands are plain functions with a `(inp, args, ctx, cb)` signature, and
-modules are TypeScript files that export them. The
+Commands take `(inp, args, ctx)` and return a value or a promise.
+Modules are TypeScript files that export these functions. The
 [module-author guide](https://github.com/spro/hashpipe/blob/master/docs/Modules.md)
 covers the contract, namespacing, async commands, and accepting lambdas.

@@ -17,11 +17,11 @@ each exported function as a command.
 Every command — builtin or module — is a function with the same signature:
 
 ```typescript
-import { HashpipeFunction } from "../helpers"
+import { HashpipeFunction, command } from "../helpers"
 
-export const replace: HashpipeFunction = (inp, args, ctx, cb) => {
-    cb(null, inp.replace(args[0], args[1]))
-}
+export const replace: HashpipeFunction = command((inp, args) =>
+    inp.replace(args[0], args[1]),
+)
 ```
 
 (That's the entire real `src/modules/replace.ts`.)
@@ -31,10 +31,10 @@ export const replace: HashpipeFunction = (inp, args, ctx, cb) => {
 | `inp` | The piped input — any JSON value, or `null` at the start of a pipeline. |
 | `args` | The parsed arguments. Substitution has already happened: a lone `$var` argument arrives with its type intact (objects stay objects, lambdas stay lambdas), numeric words arrive as numbers, everything else as strings. |
 | `ctx` | The current scope. `ctx.get("vars", name)` / `ctx.set("vars", name, value)` read and write variables; `ctx.topScope()` reaches the root pipeline scope. |
-| `cb` | Node-style callback: `cb(err)` fails the stage (aborting the pipeline unless an `\|?` stage catches it), `cb(null, result)` passes `result` to the next stage. |
 
-A synchronous `throw` inside a command is converted into a pipeline error,
-but prefer `cb(err)` — it's the contract everything else follows.
+Return the result directly or return a promise. Hashpipe waits for the result
+before passing it to the next stage. Throwing an error or rejecting the promise
+fails the stage and aborts the pipeline unless a `|?` stage catches it.
 
 ```hashpipe
 #| use replace
@@ -69,16 +69,14 @@ name resolves, and `builtin <name>` reaches the original.
 
 ## Async commands
 
-Anything asynchronous just calls `cb` when done:
+Use `async` to await a result inside a command:
 
 ```typescript
 import { HashpipeFunction } from "../helpers"
 
-export const fetchJson: HashpipeFunction = (inp, args, ctx, cb) => {
-    fetch(String(args[0]))
-        .then((res) => res.json())
-        .then((data) => cb(null, data))
-        .catch((err) => cb(String(err)))
+export const fetchJson: HashpipeFunction = async (inp, args) => {
+    const response = await fetch(String(args[0]))
+    return response.json()
 }
 ```
 
@@ -93,7 +91,8 @@ boilerplate:
 
 - `wraponeSync(f)` — wraps a synchronous `f(...args)`; with
   `wraponeSync(f, true)` the piped input is prepended to the arguments.
-- `wrapone(f)` — wraps a callback-style `f(...args, cb)`.
+- `wrapone(f)` — calls `f(...args)` and returns its result, which may be a
+  promise. It does not supply a callback.
 - `wrapall(obj, prefix, with_inp, sync)` — wraps every function on an
   object at once.
 
@@ -122,14 +121,13 @@ and `reduce` do:
 
 ```typescript
 import { resolveCallable } from "../builtins/common"
+import { HashpipeFunction } from "../helpers"
 
-export const twice: HashpipeFunction = (inp, args, ctx, cb) => {
+export const twice: HashpipeFunction = async (inp, args, ctx) => {
     const fn = resolveCallable(args[0], ctx)
-    if (!fn) return cb("twice: expected a lambda or command name")
-    fn(inp, [], (err, once) => {
-        if (err) return cb(err)
-        fn(once, [], cb)
-    })
+    if (!fn) throw new Error("twice: expected a lambda or command name")
+    const once = await fn(inp, [])
+    return fn(once, [])
 }
 ```
 
